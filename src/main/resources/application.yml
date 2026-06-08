@@ -1,0 +1,50 @@
+spring:
+  application:
+    name: genai-app
+  ai:
+    openai:
+      api-key: ${SPRING_AI_OPENAI_API_KEY:change-me}
+      chat:
+        options:
+          model: gpt-4o-mini
+          temperature: 0.7
+  thymeleaf:
+    cache: false
+
+server:
+  port: 8080
+
+ai:
+  budget:
+    daily-tokens: 100000
+
+logging:
+  level:
+    ai.call: INFO
+    com.example.genai: DEBUG
+
+---
+spring:
+  config:
+    activate:
+      on-profile: anthropic
+  ai:
+    openai:
+      api-key: "disabled"
+    anthropic:
+      api-key: ${SPRING_AI_ANTHROPIC_API_KEY:change-me}
+      chat:
+        options:
+          model: claude-haiku-4-5-20251001
+
+---
+spring:
+  config:
+    activate:
+      on-profile: test
+  ai:
+    openai:
+      api-key: test-key
+  http:
+    client:
+      factory: simple
