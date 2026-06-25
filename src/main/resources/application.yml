@@ -3,7 +3,7 @@ spring:
     name: genai-app
   ai:
     openai:
-      api-key: ${SPRING_AI_OPENAI_API_KEY:change-me}
+      api-key: ${SPRING_AI_OPENAI_API_KEY}
       chat:
         options:
           model: gpt-4o-mini
