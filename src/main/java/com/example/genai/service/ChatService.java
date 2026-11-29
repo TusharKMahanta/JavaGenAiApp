@@ -62,11 +62,13 @@ public class ChatService {
         ConversationSession session = sessions.computeIfAbsent(sessionId, ConversationSession::new);
         List<Message> history = session.getMessages();
 
+        StringBuilder reply = new StringBuilder();
         return aiProvider.streamChat(userMessage, history)
+                .doOnNext(reply::append)
                 .doOnComplete(() -> {
-                    // History is updated from the SSE done event via client; for simplicity
-                    // we add the user message immediately and AI message on completion
+                    // Record both turns so the next prompt doesn't see an unanswered question
                     session.addMessage(Message.user(userMessage));
+                    session.addMessage(Message.ai(reply.toString()));
                 });
     }
 

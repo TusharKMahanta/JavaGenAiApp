@@ -86,6 +86,20 @@ class ChatServiceTest {
     }
 
     @Test
+    void streamMessage_recordsUserAndAiTurns_inHistory() {
+        when(aiProvider.streamChat(anyString(), any())).thenReturn(Flux.just("Hello", " world"));
+
+        chatService.streamMessage("session-6", "Hi").blockLast();
+
+        var messages = chatService.getHistory("session-6").messages();
+        assertThat(messages).hasSize(2);
+        assertThat(messages.get(0).role()).isEqualTo("USER");
+        assertThat(messages.get(0).content()).isEqualTo("Hi");
+        assertThat(messages.get(1).role()).isEqualTo("AI");
+        assertThat(messages.get(1).content()).isEqualTo("Hello world");
+    }
+
+    @Test
     void streamMessage_returnsError_whenMessageIsBlank() {
         var flux = chatService.streamMessage("session-4", "   ");
 

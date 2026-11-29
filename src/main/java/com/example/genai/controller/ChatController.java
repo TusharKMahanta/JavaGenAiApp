@@ -41,7 +41,24 @@ public class ChatController {
     public SseEmitter stream(
             @RequestParam String sessionId,
             @RequestParam String message) {
+        /*
 
+         Breakdown of the Code
+         1. SseEmitter. A class in Spring Web (org.springframework.web.servlet.mvc.method.annotation.
+            SseEmitter) used to implement Server-Sent Events (SSE), which allows a server to push asynchronous updates to a client over a single, long-lived HTTP connection.
+         2. 60_000L. Sets the connection timeout in milliseconds (60,000 ms = 60 seconds).
+            The underscore (_) is a Java feature used simply to make large numbers easier to read, and the L denotes a long data type.
+
+         What Happens in Practice
+
+         1. Connection stays open. When a controller returns this emitter,
+            Spring keeps the HTTP connection open instead of closing it immediately after a single response.
+         2. Data streaming. Your backend can call emitter.send(...)
+            multiple times to push events (like live notifications, stock prices, or progress bars) to the client as they happen.
+         3. Timeout behavior. If the connection stays open for 60 seconds without emitter.complete() being called,
+            it times out and triggers an AsyncRequestTimeoutException (unless handled via emitter.onTimeout(...)). (Note: Passing 0L disables the timeout, while calling new SseEmitter() without arguments uses the server's default async timeout.)
+
+         */
         SseEmitter emitter = new SseEmitter(60_000L);
 
         executor.submit(() -> {

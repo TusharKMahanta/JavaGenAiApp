@@ -13,4 +13,8 @@ public class TestTool {
     int threadCount() {
         return Thread.getAllStackTraces().size();
     }
+    @Tool("This is the name given to you")
+    String yourName() {
+        return "Tushar AI Assistant";
+    }
 }
