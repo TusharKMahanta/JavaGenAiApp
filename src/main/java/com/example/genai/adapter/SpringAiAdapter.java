@@ -6,14 +6,11 @@ import com.example.genai.port.AiProvider;
 import dev.langchain4j.data.message.AiMessage;
 import dev.langchain4j.model.chat.ChatModel;
 import org.bsc.langgraph4j.CompiledGraph;
+import org.bsc.langgraph4j.GraphInput;
+import org.bsc.langgraph4j.RunnableConfig;
 import org.bsc.langgraph4j.agentexecutor.AgentExecutor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.chat.messages.AssistantMessage;
-import org.springframework.ai.chat.messages.SystemMessage;
-import org.springframework.ai.chat.messages.UserMessage;
-import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
@@ -38,8 +35,6 @@ public class SpringAiAdapter implements AiProvider {
 
     private static final Logger LOG = LoggerFactory.getLogger("ai.call");
 
-    private  ChatClient chatClient;
-
     @Value("classpath:prompts/system-prompt.st")
     private Resource systemPromptResource;
 
@@ -51,32 +46,19 @@ public class SpringAiAdapter implements AiProvider {
     @Autowired
     private ChatModel chatModel;
 
-    /*public SpringAiAdapter(ChatClient chatClient) {
-        this.chatClient = chatClient;
-    }*/
-
     @Override
     public String chat(String userMessage, List<Message> history) {
         long start = System.currentTimeMillis();
         try {
-            var messages = buildMessages(userMessage, history);
-            ChatResponse response = chatClient.prompt()
-                    .messages(messages)
-                    .call()
-                    .chatResponse();
+            Map<String, Object> input = Map.of("messages", buildChatMessage(userMessage, history));
+            String content = compiledGraph.invoke(GraphInput.args(input), RunnableConfig.builder().build())
+                    .flatMap(SpringAiAdapter::lastAiText)
+                    .orElseThrow(() -> new AiProviderUnavailableException("Agent returned no answer", null));
 
-            String content = response.getResult().getOutput().getText();
-            long latency = System.currentTimeMillis() - start;
-
-            var usage = response.getMetadata().getUsage();
-            long inputTokens = usage != null ? usage.getPromptTokens() : 0;
-            long outputTokens = usage != null ? usage.getCompletionTokens() : 0;
-            double estimatedCost = estimateCost(inputTokens, outputTokens);
-
-            LOG.info("model={} inputTokens={} outputTokens={} latencyMs={} estimatedCostUsd={}",
-                    response.getMetadata().getModel(), inputTokens, outputTokens, latency, estimatedCost);
-
+            LOG.info("agent latencyMs={}", System.currentTimeMillis() - start);
             return content;
+        } catch (AiProviderUnavailableException e) {
+            throw e;
         } catch (Exception e) {
             throw new AiProviderUnavailableException("AI provider call failed", e);
         }
@@ -88,7 +70,7 @@ public class SpringAiAdapter implements AiProvider {
         return Flux.defer(() -> {
             long start = System.currentTimeMillis();
             Map<String, Object> input = Map.of("messages", buildChatMessage(userMessage, history));
-            return Mono.fromCallable(() -> compiledGraph.invoke(input))
+            return Mono.fromCallable(() -> compiledGraph.invoke(GraphInput.args(input), RunnableConfig.builder().build()))
                     .flatMap(Mono::justOrEmpty)
                     .flatMap(state -> Mono.justOrEmpty(lastAiText(state)))
                     .switchIfEmpty(Mono.error(new AiProviderUnavailableException("Agent returned no answer", null)))
@@ -138,23 +120,6 @@ public class SpringAiAdapter implements AiProvider {
         return msgs;
     }
 
-    private List<org.springframework.ai.chat.messages.Message> buildMessages(
-            String userMessage, List<Message> history) {
-        List<org.springframework.ai.chat.messages.Message> msgs = new ArrayList<>();
-        msgs.add(new SystemMessage(loadSystemPrompt()));
-
-        for (Message m : history) {
-            if (m.role() == Message.MessageRole.USER) {
-                msgs.add(new UserMessage(m.content()));
-            } else {
-                msgs.add(new AssistantMessage(m.content()));
-            }
-        }
-
-        msgs.add(new UserMessage(userMessage));
-        return msgs;
-    }
-
     @PostConstruct
     void initSystemPrompt() {
         try {
@@ -166,10 +131,5 @@ public class SpringAiAdapter implements AiProvider {
 
     private String loadSystemPrompt() {
         return systemPrompt;
-    }
-
-    private double estimateCost(long inputTokens, long outputTokens) {
-        // GPT-4o-mini pricing approximation (USD per 1M tokens)
-        return (inputTokens * 0.15 + outputTokens * 0.60) / 1_000_000.0;
     }
 }
