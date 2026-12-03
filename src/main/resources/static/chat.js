@@ -29,6 +29,32 @@
         return div;
     }
 
+    // Knowledge-base citations. Built with textContent only, never innerHTML (Constitution IV: XSS).
+    function sourceLabel(src) {
+        if (src.page != null) return `${src.document} (p. ${src.page})`;
+        if (src.section) return `${src.document} — ${src.section}`;
+        return src.document;
+    }
+
+    function renderSources(aiDiv, sources) {
+        if (!Array.isArray(sources) || sources.length === 0) return;
+        const box = document.createElement('div');
+        box.className = 'sources';
+        const label = document.createElement('span');
+        label.className = 'sources-label';
+        label.textContent = 'Sources';
+        const list = document.createElement('ul');
+        for (const src of sources) {
+            if (!src || typeof src.document !== 'string') continue;
+            const li = document.createElement('li');
+            li.textContent = sourceLabel(src);
+            list.appendChild(li);
+        }
+        box.append(label, list);
+        aiDiv.appendChild(box);
+        chatWindow.scrollTop = chatWindow.scrollHeight;
+    }
+
     function setSending(state) {
         sending = state;
         sendBtn.disabled = state;
@@ -53,6 +79,12 @@
             buffer += e.data;
             aiDiv.textContent = buffer;
             chatWindow.scrollTop = chatWindow.scrollHeight;
+        });
+
+        es.addEventListener('sources', e => {
+            try {
+                renderSources(aiDiv, JSON.parse(e.data));
+            } catch (_) { /* malformed sources payload: show the answer without citations */ }
         });
 
         es.addEventListener('done', () => {

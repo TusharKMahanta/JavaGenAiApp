@@ -112,3 +112,15 @@ If you want a reusable customized model with permanent instructions/parameters, 
 ollama create my-java-expert -f Modelfile
 
 become useful.
+### Embedding model (knowledge base)
+
+The knowledge base (RAG) embeds documents with a separate Ollama embedding model:
+
+```bash
+ollama pull nomic-embed-text
+```
+
+To use a different model, set `ai.ollama.embedding-model` (for example `mxbai-embed-large`) and restart.
+The `search_document:` / `search_query:` prefixes are added only for `nomic` models.
+Changing the embedding model rebuilds the in-memory index at startup, so nothing else needs migrating.
+After changing models, re-run the evaluation suite and adjust `rag.min-score` if hit rates drop.
