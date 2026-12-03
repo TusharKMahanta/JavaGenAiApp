@@ -17,10 +17,26 @@ server:
 ai:
   budget:
     daily-tokens: 100000
+  chat:
+    provider: ollama            # knowledge base is active only for local providers (FR-016)
+  ollama:
+    base-url: http://localhost:11434
+    chat-model: qwen3.5
+    embedding-model: nomic-embed-text
+
+rag:
+  enabled: true
+  documents-path: ./knowledge-base   # filesystem folder, read recursively at startup
+  max-file-size: 20MB
+  chunk-size-chars: 1000
+  chunk-overlap-chars: 150
+  top-k: 4
+  min-score: 0.7                     # relevance = (cosine+1)/2; tune with RagEvalSmokeTest
 
 logging:
   level:
     ai.call: INFO
+    ai.rag: INFO
     com.example.genai: DEBUG
 
 ---
@@ -45,6 +61,9 @@ spring:
   ai:
     openai:
       api-key: test-key
+rag:
+  enabled: true
+  documents-path: target/rag-test-empty
   http:
     client:
       factory: simple

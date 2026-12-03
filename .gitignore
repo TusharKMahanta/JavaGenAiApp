@@ -32,3 +32,8 @@ logs/
 # Spring Boot DevTools restart file
 .reloadtrigger
 specs/
+
+# RAG knowledge base: operator documents are local; keep only README and samples
+knowledge-base/*
+!knowledge-base/README.md
+!knowledge-base/samples/

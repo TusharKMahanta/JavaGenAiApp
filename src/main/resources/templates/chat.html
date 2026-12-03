@@ -132,6 +132,17 @@
         }
         #send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
         #send-btn:hover:not(:disabled) { background: #2d2d5e; }
+        .message.ai .sources {
+            margin-top: 8px;
+            padding-top: 6px;
+            border-top: 1px solid rgba(0,0,0,0.1);
+            font-size: 0.78rem;
+            color: #666;
+            white-space: normal;
+        }
+        .message.ai .sources-label { font-weight: 600; }
+        .message.ai .sources ul { list-style: none; margin-top: 2px; }
+        .message.ai .sources li::before { content: "📄 "; }
     </style>
 </head>
 <body>

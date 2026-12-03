@@ -129,3 +129,22 @@ mvn spring-boot:run
 mvn test                   # unit + integration (WireMock, no live key needed)
 mvn test -P smoke          # smoke tests (requires SPRING_AI_OPENAI_API_KEY)
 ```
+
+## Knowledge base (RAG)
+
+The assistant answers questions about your organisation from documents in [`knowledge-base/`](knowledge-base/README.md) and cites them as sources.
+
+```bash
+ollama pull qwen3.5            # chat model
+ollama pull nomic-embed-text   # embedding model for the knowledge base
+cp ~/Documents/policy.pdf knowledge-base/
+mvn spring-boot:run            # documents are indexed in the background at startup
+curl -s localhost:8080/api/health   # knowledgeBase.state: LOADING → READY
+```
+
+- Formats: PDF, DOCX, Markdown, TXT, up to 20 MB each. Changing the folder needs a restart.
+- Document content is processed by local Ollama models only. If `ai.chat.provider` is not `ollama`, the knowledge base turns itself off.
+- Answers that use documents carry `sources` (REST) or a `sources` SSE event (streaming).
+- Evaluation against real Ollama: `mvn test -Psmoke -DragEval=true -Dtest=RagEvalSmokeTest`
+
+Design docs: `specs/002-rag-knowledge-base/` (spec, plan, research, contracts, quickstart).

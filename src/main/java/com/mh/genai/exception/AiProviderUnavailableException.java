@@ -1,0 +1,8 @@
+package com.mh.genai.exception;
+
+public class AiProviderUnavailableException extends RuntimeException {
+
+    public AiProviderUnavailableException(String message, Throwable cause) {
+        super(message, cause);
+    }
+}
